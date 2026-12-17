@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Un jardín para ti</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1019;
+      font-family: 'Georgia', serif;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Tarjeta inicial */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(45, 25, 40, 0.55), rgba(15, 10, 20, 0.85));
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+      padding: 20px;
+    }
+    #overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: rgba(20, 16, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid #FACC15;
+      border-radius: 22px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 25px rgba(250, 204, 21, 0.18);
+    }
+    .card h1 {
+      color: #FDE68A;
+      font-size: 1.85rem;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+    .card p {
+      color: #FEF3C7;
+      font-size: 1.05rem;
+      line-height: 1.65;
+      margin-bottom: 24px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    }
+    .btn {
+      background: linear-gradient(135deg, #FACC15, #EAB308);
+      color: #14101C;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: bold;
+      font-family: system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(250, 204, 21, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover, .btn:active {
+      transform: scale(1.04);
+      box-shadow: 0 10px 26px rgba(250, 204, 21, 0.5);
+    }
+
+    /* Tarjeta final de dedicatoria */
+    #final-card {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      width: calc(100% - 32px);
+      max-width: 460px;
+      background: rgba(20, 16, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid #FACC15;
+      border-radius: 22px;
+      padding: 24px 22px;
+      text-align: center;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease, transform 1s ease;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 22px rgba(250, 204, 21, 0.2);
+    }
+    #final-card.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    #final-card h2 {
+      color: #FDE68A;
+      font-size: 1.45rem;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+    #final-card .mensaje {
+      color: #FFFFFF;
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 14px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    }
+    #final-card .firma {
+      color: #FACC15;
+      font-style: italic;
+      font-size: 0.98rem;
+      margin-bottom: 16px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Botón de audio / progreso */
+    #hint {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 16, 28, 0.82);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #FEF3C7;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    #hint.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <div class="card">
+      <h1 id="intro-title">Un jardín para ti</h1>
+      <p id="intro-text">Prepara tu mirada… hay un camino entre flores que te lleva directo hacia la más hermosa de todas.</p>
+      <button class="btn" id="start-btn">Iniciar recorrido</button>
+    </div>
+  </div>
+
+  <div id="hint">Recorriendo el jardín…</div>
+
+  <div id="final-card">
+    <h2 id="dedicacion-titulo"></h2>
+    <div class="mensaje" id="dedicacion-mensaje"></div>
+    <div class="firma" id="dedicacion-firma"></div>
+    <button class="btn" id="replay-btn">Volver a recorrer</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // ======================================================
+    // PERSONALIZA AQUÍ TU DEDICATORIA
+    // ======================================================
+    const DEDICATORIA = {
+      titulo: "Para ti, la flor más hermosa",
+      mensaje: "Entre miles de colores y caminos, siempre elegiría llegar hasta donde estás tú. Gracias por llenar mi vida de luz y calma.",
+      firma: "Con todo mi cariño"
+    };
+    // ======================================================
+
+    document.getElementById("dedicacion-titulo").textContent = DEDICATORIA.titulo;
+    document.getElementById("dedicacion-mensaje").textContent = DEDICATORIA.mensaje;
+    document.getElementById("dedicacion-firma").textContent = DEDICATORIA.firma;
+
+    // Escena y niebla de atardecer
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf2b57f);
+    scene.fog = new THREE.FogExp2(0xe9a374, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(0, 7.5, 48);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    // Luces cálidas de atardecer
+    const hemiLight = new THREE.HemisphereLight(0xffe1b8, 0x334d28, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffcf8b, 1.55);
+    sunLight.position.set(-20, 28, -40);
+    scene.add(sunLight);
+
+    const centerGlow = new THREE.PointLight(0xffd27a, 2.2, 26);
+    centerGlow.position.set(0, 4.5, 0);
+    scene.add(centerGlow);
+
+    // Suelo con ligera ondulación
+    function getGroundHeight(x, z) {
+      const dist = Math.sqrt(x * x + z * z);
+      const flatCenter = Math.min(1, Math.max(0, (dist - 5) / 14));
+      return (Math.sin(x * 0.08) * Math.cos(z * 0.08) * 1.1 + Math.sin(x * 0.2 + z * 0.15) * 0.25) * flatCenter;
+    }
+
+    const groundGeo = new THREE.PlaneGeometry(180, 180, 70, 70);
+    groundGeo.rotateX(-Math.PI / 2);
+    const pos = groundGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setY(i, getGroundHeight(pos.getX(i), pos.getZ(i)));
+    }
+    groundGeo.computeVertexNormals();
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x2f4b23, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    scene.add(ground);
+
+    // Campo denso de flores con InstancedMesh
+    const FLOWER_COUNT = 5200;
+    const petalGeo = new THREE.ConeGeometry(0.28, 0.35, 6);
+    petalGeo.rotateX(Math.PI);
+    const petalMat = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.05 });
+    const flowers = new THREE.InstancedMesh(petalGeo, petalMat, FLOWER_COUNT);
+
+    const stemGeo = new THREE.CylinderGeometry(0.025, 0.035, 0.75, 5);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.9 });
+    const stems = new THREE.InstancedMesh(stemGeo, stemMat, FLOWER_COUNT);
+
+    const palettes = [
+      0xff6f4c, // amapola naranja
+      0xf45d6d, // rojo suave
+      0xf48fb1, // rosa
+      0xffd54f, // girasol
+      0xfff6e9, // margarita blanca
+      0xb39ddb  // lavanda
+    ];
+
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const flowerMeta = [];
+
+    let idx = 0;
+    for (let i = 0; i < FLOWER_COUNT * 2 && idx < FLOWER_COUNT; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 5.5 + Math.pow(Math.random(), 0.72) * 56;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+
+      // Dejar un sendero sutil hacia el centro
+      const inPath = z > 4 && z < 46 && Math.abs(x - Math.sin(z * 0.14) * 3.5) < 1.9;
+      if (inPath) continue;
+
+      const y = getGroundHeight(x, z);
+      const scale = 0.7 + Math.random() * 1.1;
+
+      dummy.position.set(x, y + 0.35 * scale, z);
+      dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      stems.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(x, y + 0.72 * scale, z);
+      dummy.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.35);
+      dummy.updateMatrix();
+      flowers.setMatrixAt(idx, dummy.matrix);
+
+      // Parches orgánicos de color
+      const patch = Math.sin(x * 0.11) + Math.cos(z * 0.11) + Math.sin((x + z) * 0.07);
+      const colorIdx = Math.abs(Math.floor((patch + 3) * 1.2 + Math.random() * 0.45)) % palettes.length;
+      color.setHex(palettes[colorIdx]);
+      flowers.setColorAt(idx, color);
+
+      flowerMeta.push({ x, y, z, scale, phase: Math.random() * Math.PI * 2 });
+      idx++;
+    }
+    flowers.count = idx;
+    stems.count = idx;
+    flowers.instanceMatrix.needsUpdate = true;
+    stems.instanceMatrix.needsUpdate = true;
+    flowers.instanceColor.needsUpdate = true;
+    scene.add(stems);
+    scene.add(flowers);
+
+    // Flor central gigante y luminosa
+    const heroGroup = new THREE.Group();
+    const heroStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.28, 3.6, 12),
+      new THREE.MeshStandardMaterial({ color: 0x2e6b2d, roughness: 0.8 })
+    );
+    heroStem.position.y = 1.8;
+    heroGroup.add(heroStem);
+
+    const petalShape = new THREE.SphereGeometry(1, 14, 10);
+    petalShape.scale(0.55, 0.14, 1.45);
+
+    const layers = [
+      { count: 14, radius: 1.9, tilt: 0.45, y: 3.45, color: 0xff4d79, scale: 1.15 },
+      { count: 12, radius: 1.45, tilt: 0.68, y: 3.7, color: 0xff7da0, scale: 0.98 },
+      { count: 10, radius: 1.0, tilt: 0.92, y: 3.92, color: 0xffb3c6, scale: 0.82 },
+      { count: 8, radius: 0.58, tilt: 1.12, y: 4.1, color: 0xffe0eb, scale: 0.62 }
+    ];
+
+    layers.forEach((layer) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: layer.color,
+        emissive: layer.color,
+        emissiveIntensity: 0.18,
+        roughness: 0.35
+      });
+      for (let i = 0; i < layer.count; i++) {
+        const a = (i / layer.count) * Math.PI * 2;
+        const p = new THREE.Mesh(petalShape, mat);
+        p.position.set(Math.cos(a) * layer.radius, layer.y, Math.sin(a) * layer.radius);
+        p.rotation.y = -a + Math.PI / 2;
+        p.rotation.x = layer.tilt;
+        p.scale.setScalar(layer.scale);
+        heroGroup.add(p);
+      }
+    });
+
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 20, 20),
+      new THREE.MeshStandardMaterial({
+        color: 0xffd54f,
+        emissive: 0xffb300,
+        emissiveIntensity: 0.75,
+        roughness: 0.25
+      })
+    );
+    core.position.y = 3.95;
+    heroGroup.add(core);
+    scene.add(heroGroup);
+
+    // Partículas doradas ascendentes
+    const P_COUNT = 220;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(P_COUNT * 3);
+    for (let i = 0; i < P_COUNT; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 1 + Math.random() * 14;
+      pPos[i * 3] = Math.cos(a) * r;
+      pPos[i * 3 + 1] = 0.5 + Math.random() * 12;
+      pPos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: 0xffe596,
+      size: 0.16,
+      transparent: true,
+      opacity: 0.85
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // Animación del recorrido
+    let journeyActive = false;
+    let journeyTime = 0;
+    const JOURNEY_DURATION = 14; // segundos
+    let arrived = false;
+
+    const overlay = document.getElementById("overlay");
+    const hint = document.getElementById("hint");
+    const finalCard = document.getElementById("final-card");
+
+    function startJourney() {
+      overlay.classList.add("hidden");
+      finalCard.classList.remove("visible");
+      hint.classList.add("visible");
+      journeyActive = true;
+      journeyTime = 0;
+      arrived = false;
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startJourney);
+    document.getElementById("replay-btn").addEventListener("click", startJourney);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Respiración suave de la flor central
+      const breath = 1 + Math.sin(elapsed * 1.4) * 0.035;
+      heroGroup.scale.set(breath, 1 + Math.sin(elapsed * 1.4) * 0.02, breath);
+      heroGroup.rotation.y += dt * 0.12;
+
+      // Partículas flotando
+      const arr = pGeo.attributes.position.array;
+      for (let i = 0; i < P_COUNT; i++) {
+        arr[i * 3 + 1] += dt * (0.45 + (i % 5) * 0.08);
+        if (arr[i * 3 + 1] > 12.5) arr[i * 3 + 1] = 0.5;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+
+      if (journeyActive) {
+        journeyTime += dt;
+        const t = Math.min(1, journeyTime / JOURNEY_DURATION);
+        // Curva suave (easeInOutCubic)
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        const z = 44 - ease * 35.5;
+        const x = Math.sin(z * 0.14) * 3.5 * (1 - ease * 0.7);
+        const y = 6.2 - ease * 1.4 + Math.sin(elapsed * 0.8) * 0.12;
+
+        camera.position.set(x, y, z);
+        camera.lookAt(0, 3.6, 0);
+
+        if (t >= 1 && !arrived) {
+          arrived = true;
+          journeyActive = false;
+          hint.classList.remove("visible");
+          finalCard.classList.add("visible");
+        }
+      } else if (arrived) {
+        // Órbita lenta alrededor de la flor al llegar
+        const orbitAngle = (elapsed - JOURNEY_DURATION) * 0.18;
+        camera.position.x = Math.sin(orbitAngle) * 8.5;
+        camera.position.z = Math.cos(orbitAngle) * 8.5;
+        camera.position.y = 4.9 + Math.sin(elapsed * 0.5) * 0.25;
+        camera.lookAt(0, 3.5, 0);
+      } else {
+        // Vista previa antes de iniciar
+        camera.position.x = Math.sin(elapsed * 0.18) * 4;
+        camera.position.y = 8.5;
+        camera.position.z = 46;
+        camera.lookAt(0, 3, 0);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
